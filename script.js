@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const apiKey = localStorage.getItem('gemini_api_key');
 
         if (!apiKey) {
-            alert('Gemini APIキーを入力して保存してください。');
+            alert('Gemini APIキーを入力して保存してください！');
             apiKeyInput.focus();
             return;
         }
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function generatePosts(apiKey, input) {
         // Using correct Gemini API endpoint 
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        
+
         const prompt = `あなたは優秀なSNSマーケターです。
 ユーザーが入力した「今日あったこと」や「感じたこと」をもとに、
 X（Twitter）投稿のネタと文章を作成してください。
@@ -128,7 +128,7 @@ ${input}
 
         const data = await response.json();
         const responseText = data.candidates[0].content.parts[0].text;
-        
+
         try {
             return JSON.parse(responseText);
         } catch (e) {
@@ -142,7 +142,7 @@ ${input}
             const card = document.createElement('div');
             card.className = 'result-card';
             card.style.animationDelay = `${index * 0.15}s`;
-            
+
             card.innerHTML = `
                 <h3>ネタ ${index + 1} <span class="badge">${escapeHtml(post.type)}</span></h3>
                 <div class="result-summary">💡 ${escapeHtml(post.summary)}</div>
@@ -152,7 +152,7 @@ ${input}
                     コピーする
                 </button>
             `;
-            
+
             resultsGrid.appendChild(card);
         });
 
@@ -161,7 +161,7 @@ ${input}
             btn.addEventListener('click', (e) => {
                 const targetId = e.currentTarget.getAttribute('data-target');
                 const text = document.getElementById(targetId).textContent;
-                
+
                 navigator.clipboard.writeText(text).then(() => {
                     const originalHTML = btn.innerHTML;
                     btn.classList.add('copied');
@@ -181,10 +181,10 @@ ${input}
     function escapeHtml(unsafe) {
         if (!unsafe) return '';
         return unsafe
-             .replace(/&/g, "&amp;")
-             .replace(/</g, "&lt;")
-             .replace(/>/g, "&gt;")
-             .replace(/"/g, "&quot;")
-             .replace(/'/g, "&#039;");
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 });
