@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X投稿ネタクリエイター</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>X投稿ネタクリエイター</h1>
+      <p>今日あったことや感じたことを入力すると、共感を生むポストを3つ提案します。</p>
+    </header>
+
+    <div class="api-key-section">
+      <input type="password" id="api-key" placeholder="Gemini APIキーを入力" />
+      <button id="save-key-btn">保存</button>
+      <span id="key-status"></span>
+    </div>
+
+    <main>
+      <div class="input-section">
+        <textarea id="user-input" placeholder="例：今日は雨で気分が上がらなかったけど、お気に入りのコーヒーを飲んだら集中できた。" rows="4"></textarea>
+        <button id="generate-btn">ネタを生成する ✨</button>
+      </div>
+
+      <div class="output-section" id="output-section">
+        <div id="loading" class="hidden">
+           <div class="spinner"></div>
+           <p>AIが考え中...</p>
+        </div>
+        <div id="results" class="results-grid"></div>
+      </div>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
