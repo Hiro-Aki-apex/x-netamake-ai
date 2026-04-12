@@ -123,7 +123,15 @@ ${input}
 
         if (!response.ok) {
             const err = await response.json();
-            throw new Error(err.error?.message || 'APIの呼び出しに失敗しました。キーが間違っている可能性があります。');
+            let errorMessage = err.error?.message || 'APIの呼び出しに失敗しました。キーが間違っている可能性があります。';
+            
+            if (errorMessage.toLowerCase().includes('high demand') || errorMessage.toLowerCase().includes('overloaded') || response.status === 503) {
+                errorMessage = 'ただいまAIが大変混雑中です。少し時間をおいて再度お試しください🙏';
+            } else if (errorMessage.toLowerCase().includes('api key')) {
+                errorMessage = 'APIキーが無効、または間違っています。ご確認をお願いします。';
+            }
+            
+            throw new Error(errorMessage);
         }
 
         const data = await response.json();
