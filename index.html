@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
   <title>X投稿ネタクリエイター</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,18 +16,20 @@
     </header>
 
     <div class="api-key-section">
-      <input type="password" id="api-key" placeholder="Gemini APIキーを入力" />
+      <input type="password" id="api-key" placeholder="Gemini APIキーを入力" autocomplete="off" aria-label="Gemini APIキー" />
       <button id="save-key-btn">保存</button>
-      <span id="key-status"></span>
+      <button id="delete-key-btn" class="hidden">削除</button>
+      <span id="key-status" role="status"></span>
     </div>
     <div class="api-key-note">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-top: -2px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-      本ツールはGemini APIを利用します。APIキーはお使いのブラウザに保存され、生成時にGoogleのGemini APIへ送信されます。それ以外には送信されません。共用のパソコンでは保存しないでください。<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">キーを取得</a>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lock-icon"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      本ツールはGemini APIを利用します。APIキーは生成時にGoogleのGemini APIへ送信され、それ以外には送信されません。「保存」を押すとこのブラウザに残ります。保存しなくても使えるので、共用の端末では保存しないでください。<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">キーを取得</a>
     </div>
 
     <main>
       <div class="input-section">
         <textarea id="user-input" placeholder="例：今日は雨で気分が上がらなかったけど、お気に入りのコーヒーを飲んだら集中できた。" rows="4"></textarea>
+        <p class="privacy-note">⚠️ 入力内容はGoogleに送信され、サービス改善に使われる場合があります。名前・連絡先・勤務先などの個人情報は書かないでください。</p>
         <button id="generate-btn">ネタを生成する ✨</button>
       </div>
 
