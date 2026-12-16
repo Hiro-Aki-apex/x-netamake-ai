@@ -246,6 +246,18 @@ textarea:focus {
   line-height: 1.7;
 }
 
+.char-count {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-align: right;
+  margin-bottom: 0.75rem;
+}
+
+.char-count.over {
+  color: #ef4444;
+  font-weight: 600;
+}
+
 .copy-btn {
   padding: 0.5rem 1rem;
   background-color: white;

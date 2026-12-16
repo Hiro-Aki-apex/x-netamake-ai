@@ -1,3 +1,6 @@
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const X_CHAR_LIMIT = 140; // 無料アカウントの上限（全角換算）
+
 document.addEventListener('DOMContentLoaded', () => {
     const apiKeyInput = document.getElementById('api-key');
     const saveKeyBtn = document.getElementById('save-key-btn');
@@ -57,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
             displayResults(posts);
         } catch (error) {
             console.error(error);
-            resultsGrid.innerHTML = `<div class="text-error">エラーが発生しました: <br> ${error.message}</div>`;
+            resultsGrid.innerHTML = `<div class="text-error">エラーが発生しました: <br> ${escapeHtml(error.message)}</div>`;
         } finally {
             generateBtn.disabled = false;
             generateBtn.innerHTML = 'ネタを生成する ✨';
@@ -66,8 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     async function generatePosts(apiKey, input) {
-        // Using correct Gemini API endpoint 
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
         const prompt = `あなたは優秀なSNSマーケターです。
 ユーザーが入力した「今日あったこと」や「感じたこと」をもとに、
@@ -80,7 +82,7 @@ X（Twitter）投稿のネタと文章を作成してください。
 
 # 出力ルール
 ① 投稿ネタを必ず3つ出す
-② 各ネタに対してX投稿文を作る（100〜180文字程度）
+② 各ネタに対してX投稿文を作る（100〜130文字、絶対に140文字を超えない）
 ③ 難しい言葉は使わず、自然な口語にする（完璧さより人間味、迷いや未完成さ適度に含める）
 ④ 体験ベース・気づき・学びを含める
 ⑤ 1投稿につき1つの主張に絞る
@@ -108,21 +110,21 @@ ${input}
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
             },
             body: JSON.stringify({
                 contents: [{
                     parts: [{ text: prompt }]
                 }],
                 generationConfig: {
-                    temperature: 0.7,
                     responseMimeType: "application/json"
                 }
             })
         });
 
         if (!response.ok) {
-            const err = await response.json();
+            const err = await response.json().catch(() => ({}));
             let errorMessage = err.error?.message || 'APIの呼び出しに失敗しました。キーが間違っている可能性があります。';
             
             if (errorMessage.toLowerCase().includes('high demand') || errorMessage.toLowerCase().includes('overloaded') || response.status === 503) {
@@ -135,10 +137,17 @@ ${input}
         }
 
         const data = await response.json();
-        const responseText = data.candidates[0].content.parts[0].text;
+        const parts = data.candidates?.[0]?.content?.parts ?? [];
+        const responseText = parts.filter(p => !p.thought).map(p => p.text ?? '').join('');
+
+        if (!responseText) {
+            throw new Error('AIから回答が返ってきませんでした。安全フィルターなどの影響かもしれません。内容や表現を少し変えてお試しください。');
+        }
 
         try {
-            return JSON.parse(responseText);
+            const posts = JSON.parse(responseText);
+            if (!Array.isArray(posts) || posts.length === 0) throw new Error('unexpected format');
+            return posts;
         } catch (e) {
             throw new Error('AIからのレスポンスを正しく解析できませんでした。生成内容がフォーマットと異なっています。');
         }
@@ -147,6 +156,7 @@ ${input}
     function displayResults(posts) {
         resultsGrid.innerHTML = '';
         posts.forEach((post, index) => {
+            const count = countXChars(post.content);
             const card = document.createElement('div');
             card.className = 'result-card';
             card.style.animationDelay = `${index * 0.15}s`;
@@ -155,6 +165,7 @@ ${input}
                 <h3>ネタ ${index + 1} <span class="badge">${escapeHtml(post.type)}</span></h3>
                 <div class="result-summary">💡 ${escapeHtml(post.summary)}</div>
                 <div class="result-text" id="post-${index}">${escapeHtml(post.content)}</div>
+                <div class="char-count${count > X_CHAR_LIMIT ? ' over' : ''}">${count} / ${X_CHAR_LIMIT}文字${count > X_CHAR_LIMIT ? '（上限オーバー）' : ''}</div>
                 <button class="copy-btn" data-target="post-${index}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top:-2px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     コピーする
@@ -186,9 +197,20 @@ ${input}
         });
     }
 
+    // Xの数え方に合わせ、全角を1文字・半角英数などを0.5文字として数える（URLの短縮は考慮しない）
+    function countXChars(text) {
+        const segments = new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(String(text ?? '').normalize('NFC'));
+        let weight = 0;
+        for (const { segment } of segments) {
+            const isHalf = [...segment].length === 1 && /^[\u0000-\u10FF\u2000-\u200D\u2010-\u201F\u2032-\u2037]$/.test(segment);
+            weight += isHalf ? 1 : 2;
+        }
+        return Math.ceil(weight / 2);
+    }
+
     function escapeHtml(unsafe) {
         if (!unsafe) return '';
-        return unsafe
+        return String(unsafe)
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
