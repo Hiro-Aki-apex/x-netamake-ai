@@ -4,6 +4,7 @@ const X_CHAR_LIMIT = 140; // 無料アカウントの上限（全角換算）
 document.addEventListener('DOMContentLoaded', () => {
     const apiKeyInput = document.getElementById('api-key');
     const saveKeyBtn = document.getElementById('save-key-btn');
+    const deleteKeyBtn = document.getElementById('delete-key-btn');
     const keyStatus = document.getElementById('key-status');
     const userInput = document.getElementById('user-input');
     const generateBtn = document.getElementById('generate-btn');
@@ -16,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
         apiKeyInput.value = savedKey;
         keyStatus.textContent = '✅ 保存済み';
         keyStatus.style.color = 'var(--success-color)';
+        deleteKeyBtn.classList.remove('hidden');
     }
 
     saveKeyBtn.addEventListener('click', () => {
@@ -24,21 +26,30 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('gemini_api_key', key);
             keyStatus.textContent = '✅ 保存しました';
             keyStatus.style.color = 'var(--success-color)';
-            setTimeout(() => { keyStatus.textContent = '✅ 保存済み'; }, 2000);
+            deleteKeyBtn.classList.remove('hidden');
         } else {
-            localStorage.removeItem('gemini_api_key');
-            keyStatus.textContent = '🗑 クリアしました';
-            keyStatus.style.color = 'var(--text-secondary)';
+            deleteKey();
         }
     });
+
+    deleteKeyBtn.addEventListener('click', deleteKey);
+
+    function deleteKey() {
+        localStorage.removeItem('gemini_api_key');
+        apiKeyInput.value = '';
+        keyStatus.textContent = '🗑 削除しました';
+        keyStatus.style.color = 'var(--text-secondary)';
+        deleteKeyBtn.classList.add('hidden');
+    }
 
     // 2. Generate Posts Trigger
     generateBtn.addEventListener('click', async () => {
         const text = userInput.value.trim();
-        const apiKey = localStorage.getItem('gemini_api_key');
+        // 保存していなくても、入力欄のキーをその場限りで使える
+        const apiKey = apiKeyInput.value.trim();
 
         if (!apiKey) {
-            alert('Gemini APIキーを入力して保存してください！');
+            alert('Gemini APIキーを入力してください！');
             apiKeyInput.focus();
             return;
         }
@@ -166,10 +177,13 @@ ${input}
                 <div class="result-summary">💡 ${escapeHtml(post.summary)}</div>
                 <div class="result-text" id="post-${index}">${escapeHtml(post.content)}</div>
                 <div class="char-count${count > X_CHAR_LIMIT ? ' over' : ''}">${count} / ${X_CHAR_LIMIT}文字${count > X_CHAR_LIMIT ? '（上限オーバー）' : ''}</div>
+                <div class="card-actions">
                 <button class="copy-btn" data-target="post-${index}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top:-2px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     コピーする
                 </button>
+                <a class="post-btn" href="${escapeHtml(buildPostUrl(post.content))}" target="_blank" rel="noopener noreferrer">Xで投稿</a>
+                </div>
             `;
 
             resultsGrid.appendChild(card);
@@ -195,6 +209,11 @@ ${input}
                 });
             });
         });
+    }
+
+    // Xの投稿画面を、文章を入れた状態で開くURL（投稿の確定はX側で行う）
+    function buildPostUrl(text) {
+        return `https://x.com/intent/post?text=${encodeURIComponent(String(text ?? ''))}`;
     }
 
     // Xの数え方に合わせ、全角を1文字・半角英数などを0.5文字として数える（URLの短縮は考慮しない）
